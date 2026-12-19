@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fuel-critical",
+    "description": "Fuel below 10%",
+    "metric": "fuelPct",
+    "op": "lt",
+    "value": 10,
+    "status": "Critical"
+  },
+  {
+    "id": "fuel-low",
+    "description": "Fuel below 25%",
+    "metric": "fuelPct",
+    "op": "lt",
+    "value": 25,
+    "status": "Warning"
+  },
+  {
+    "id": "service-overdue",
+    "description": "More than 90 days since last service",
+    "metric": "daysSinceService",
+    "op": "gt",
+    "value": 90,
+    "status": "Warning"
+  },
+  {
+    "id": "fault-present",
+    "description": "One or more fault codes reported",
+    "metric": "faultCount",
+    "op": "gt",
+    "value": 0,
+    "status": "Critical"
+  }
+]
