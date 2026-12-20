@@ -10,6 +10,13 @@ export interface User {
   role: 'viewer' | 'operator';
 }
 
+export interface RuleInfo {
+  id: string;
+  description?: string;
+  metric: 'fuelPct' | 'daysSinceService' | 'faultCount';
+  status: 'Warning' | 'Critical';
+}
+
 export interface AuditEntry {
   id: number;
   at: string;
@@ -67,5 +74,6 @@ export const api = {
   assets: () => request<Asset[]>('GET', '/assets'),
   create: (reading: Reading) => request<Asset>('POST', '/assets', reading),
   update: ({ id, ...body }: Reading) => request<Asset>('PUT', `/assets/${encodeURIComponent(id)}`, body),
+  rules: () => request<RuleInfo[]>('GET', '/rules'),
   audit: () => request<AuditEntry[]>('GET', '/audit?limit=200'),
 };

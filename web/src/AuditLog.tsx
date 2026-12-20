@@ -19,6 +19,7 @@ export function AuditLog({ onError }: { onError: (err: unknown) => void }) {
 
   if (!entries) return <p className="empty">Loading…</p>;
   return (
+    <div className="table-wrap">
     <table>
       <thead>
         <tr>
@@ -32,14 +33,17 @@ export function AuditLog({ onError }: { onError: (err: unknown) => void }) {
       <tbody>
         {entries.map((e) => (
           <tr key={e.id}>
-            <td>{new Date(e.at).toLocaleString()}</td>
+            <td className="nowrap">{new Date(e.at).toLocaleString()}</td>
             <td>{e.actor}</td>
-            <td className="mono">{e.action}</td>
+            <td>
+              <span className={`action-pill ${e.action.split('.')[0]}`}>{e.action}</span>
+            </td>
             <td className="mono">{e.entityId ?? '—'}</td>
-            <td className="reasons">{describe(e) || '—'}</td>
+            <td className="change">{describe(e) || '—'}</td>
           </tr>
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

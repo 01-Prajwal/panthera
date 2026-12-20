@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, ASSET_TYPES, type Asset, type AssetType } from './api';
 
-export function AssetForm({ asset, onClose, onSaved }: { asset?: Asset; onClose: () => void; onSaved: () => void }) {
+export function AssetForm({ asset, onClose, onSaved }: { asset?: Asset; onClose: () => void; onSaved: (saved: Asset) => void }) {
   const isNew = !asset;
   const [form, setForm] = useState({
     id: asset?.id ?? '',
@@ -14,6 +14,11 @@ export function AssetForm({ asset, onClose, onSaved }: { asset?: Asset; onClose:
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   async function submit(e: FormEvent) {
@@ -30,8 +35,7 @@ export function AssetForm({ asset, onClose, onSaved }: { asset?: Asset; onClose:
       faultCodes: form.faultCodes.split(',').map((s) => s.trim()).filter(Boolean),
     };
     try {
-      await (isNew ? api.create(reading) : api.update(reading));
-      onSaved();
+      onSaved(await (isNew ? api.create(reading) : api.update(reading)));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -41,8 +45,11 @@ export function AssetForm({ asset, onClose, onSaved }: { asset?: Asset; onClose:
 
   return (
     <div className="overlay" onClick={onClose}>
-      <form className="dialog" onSubmit={submit} onClick={(e) => e.stopPropagation()} aria-label={isNew ? 'Add asset' : 'Edit asset'}>
-        <h2>{isNew ? 'Add asset' : `Edit ${asset.id}`}</h2>
+      <form className="dialog" role="dialog" aria-modal="true" onSubmit={submit} onClick={(e) => e.stopPropagation()} aria-label={isNew ? 'Add asset' : 'Edit asset'}>
+        <div className="dialog-head">
+          <h2>{isNew ? 'Add asset' : `Edit ${asset.id}`}</h2>
+          <p className="muted small">Status is recalculated by the rules engine when you save.</p>
+        </div>
         {isNew && (
           <label>
             ID
