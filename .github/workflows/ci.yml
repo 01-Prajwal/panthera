@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            web/package-lock.json
+
+      - name: Server - install
+        run: npm ci --prefix server
+      - name: Server - typecheck
+        run: npm run typecheck --prefix server
+      - name: Server - tests
+        run: npm test --prefix server
+      - name: Server - build
+        run: npm run build --prefix server
+
+      - name: Web - install
+        run: npm ci --prefix web
+      - name: Web - typecheck and build
+        run: npm run build --prefix web
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t asset-status .
+      - name: Smoke test
+        run: |
+          docker run -d --name app -p 3000:3000 asset-status
+          for i in $(seq 1 20); do curl -fs localhost:3000/api/health && exit 0; sleep 1; done
+          docker logs app; exit 1
