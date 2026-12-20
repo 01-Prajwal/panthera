@@ -23,8 +23,85 @@ export function openDb(path: string): Db {
     );
     CREATE INDEX IF NOT EXISTS assets_status ON assets(status);
     CREATE INDEX IF NOT EXISTS assets_type ON assets(type);
+
+    CREATE TABLE IF NOT EXISTS users (
+      id            INTEGER PRIMARY KEY,
+      username      TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      role          TEXT NOT NULL CHECK (role IN ('viewer', 'operator'))
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY, -- sha256 of the bearer token; the token itself is never stored
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id        INTEGER PRIMARY KEY,
+      at        TEXT NOT NULL,
+      actor     TEXT NOT NULL,  -- username, or 'system' for scheduled re-evaluation
+      action    TEXT NOT NULL,  -- asset.create, asset.update, asset.status, auth.login, ...
+      entity_id TEXT,
+      before    TEXT,           -- JSON snapshot, null on create
+      after     TEXT            -- JSON snapshot
+    );
+    CREATE INDEX IF NOT EXISTS audit_entity ON audit_log(entity_id);
   `);
   return db;
+}
+
+/** Run fn in one transaction so a change and its audit entry are saved together or not at all. */
+export function tx<T>(db: Db, fn: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+export function audit(
+  db: Db,
+  entry: { actor: string; action: string; entityId?: string; before?: unknown; after?: unknown },
+): void {
+  db.prepare('INSERT INTO audit_log (at, actor, action, entity_id, before, after) VALUES (?, ?, ?, ?, ?, ?)').run(
+    new Date().toISOString(),
+    entry.actor,
+    entry.action,
+    entry.entityId ?? null,
+    entry.before === undefined ? null : JSON.stringify(entry.before),
+    entry.after === undefined ? null : JSON.stringify(entry.after),
+  );
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  entityId: string | null;
+  before: unknown;
+  after: unknown;
+}
+
+export function listAudit(db: Db, filter: { entityId?: string; limit: number }): AuditEntry[] {
+  const rows = db
+    .prepare(
+      `SELECT * FROM audit_log WHERE (:entityId IS NULL OR entity_id = :entityId)
+       ORDER BY id DESC LIMIT :limit`,
+    )
+    .all({ entityId: filter.entityId ?? null, limit: filter.limit }) as Record<string, string | number | null>[];
+  return rows.map((r) => ({
+    id: r.id as number,
+    at: r.at as string,
+    actor: r.actor as string,
+    action: r.action as string,
+    entityId: r.entity_id as string | null,
+    before: r.before === null ? null : JSON.parse(r.before as string),
+    after: r.after === null ? null : JSON.parse(r.after as string),
+  }));
 }
 
 interface AssetRow {
@@ -96,18 +173,20 @@ export function saveAsset(db: Db, reading: Reading, rules: Rule[], now = new Dat
 export function recomputeStatuses(db: Db, rules: Rule[], now = new Date()): number {
   const update = db.prepare('UPDATE assets SET status = ?, reasons = ? WHERE id = ?');
   let changed = 0;
-  db.exec('BEGIN');
-  try {
+  tx(db, () => {
     for (const asset of listAssets(db)) {
       const { status, reasons } = evaluate(asset, rules, now);
       if (status === asset.status && JSON.stringify(reasons) === JSON.stringify(asset.reasons)) continue;
       update.run(status, JSON.stringify(reasons), asset.id);
+      audit(db, {
+        actor: 'system',
+        action: 'asset.status',
+        entityId: asset.id,
+        before: { status: asset.status, reasons: asset.reasons },
+        after: { status, reasons },
+      });
       changed++;
     }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
   return changed;
 }
