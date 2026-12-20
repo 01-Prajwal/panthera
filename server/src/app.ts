@@ -68,7 +68,13 @@ export function createApp({ db, rules, staticDir, tileOrigin = 'https://tile.ope
   const app = express();
   const limiter = new LoginLimiter();
   app.disable('x-powered-by');
-  app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', tileOrigin] } } }));
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', tileOrigin] } },
+      // OpenStreetMap refuses tile requests with no Referer; send only our origin, never paths.
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    }),
+  );
   app.use(express.json({ limit: '100kb' }));
 
   const requireAuth = (req: Request, _res: Response, next: NextFunction) => {

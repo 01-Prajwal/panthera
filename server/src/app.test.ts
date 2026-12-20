@@ -50,6 +50,14 @@ const reading = {
 };
 const { id: _id, ...readingBody } = reading;
 
+describe('security headers', () => {
+  it('sends only the origin as Referer to other sites (map tiles need it)', async () => {
+    const res = await call('GET', '/health');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(res.headers.get('content-security-policy')).toContain('img-src');
+  });
+});
+
 describe('auth and roles', () => {
   it('rejects a wrong password with 401 and the same message as an unknown user', async () => {
     const bad = await call('POST', '/auth/login', { username: 'olive', password: 'wrong-password' });
