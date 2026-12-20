@@ -9,7 +9,7 @@ Tracks vehicles, generators and radios, and sets each one to **OK**, **Warning**
 - Dashboard with status filter, search, map view and audit log
 - 50 synthetic seed assets, unit and API tests, Docker, GitHub Actions CI
 
-**Live demo:** _TODO: add link_
+**Live demo:** https://panthera-voal.onrender.com (free hosting: the first load after a quiet spell takes about a minute, and demo data resets when the service restarts)
 
 ## Run it
 
