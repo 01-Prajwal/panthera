@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Change these for any shared deployment; they only apply on first start.
+      SEED_OPERATOR_PASSWORD: ${SEED_OPERATOR_PASSWORD:-operator123}
+      SEED_VIEWER_PASSWORD: ${SEED_VIEWER_PASSWORD:-viewer123}
+    volumes:
+      - data:/data
+      # Edit rules without rebuilding: uncomment, then restart the container.
+      # - ./server/rules.json:/app/rules.json:ro
+    restart: unless-stopped
+
+volumes:
+  data:
