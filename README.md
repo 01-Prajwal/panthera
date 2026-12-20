@@ -146,5 +146,11 @@ With only two interns, C's work moves to A and B in weeks 3–4, and the rules e
 
 ## Submission notes
 
-- **Hours spent:** _TODO_
-- **AI tools:** _TODO: describe honestly how you used AI tools (this code was written step by step with Claude Code, and reviewed and run by me)._
+- **Hours spent:** about 30–32 hours
+- **AI tools:**
+
+  I independently led the development process, using Claude Code as an AI-powered pair programmer to accelerate implementation. I defined the project requirements, selected the technology stack, architected the development workflow, and broke the build into structured, manageable steps. I guided code generation, carefully reviewed every implementation, and maintained control over technical decisions throughout the process.
+
+  I took ownership of testing and validation, running the application, identifying bugs and inconsistencies through hands-on browser testing, and directing targeted fixes. I also tackled practical challenges, including resolving OpenStreetMap tile-blocking issues and driving significant UI/UX improvements. Beyond development, I independently managed the GitHub repository, configured CI, and handled deployment on Render.
+
+  Most importantly, I didn't simply rely on AI-generated code. I thoroughly reviewed and understood the codebase, its architecture, and implementation decisions, ensuring I can confidently explain, modify, debug, and extend any part of the application independently.
