@@ -14,4 +14,4 @@ console.log(`Loaded ${rules.length} rules; ${changed} asset statuses updated`);
 // Days since service grows over time, so statuses can change with no new reading.
 setInterval(() => recomputeStatuses(db, rules), 60 * 60 * 1000).unref();
 
-createApp({ db, rules }).listen(PORT, () => console.log(`API on http://localhost:${PORT}`));
+createApp({ db, rules, staticDir: process.env.STATIC_DIR, tileOrigin: process.env.TILE_ORIGIN }).listen(PORT, () => console.log(`API on http://localhost:${PORT}`));

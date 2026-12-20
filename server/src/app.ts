@@ -58,13 +58,17 @@ declare module 'express-serve-static-core' {
 export interface AppDeps {
   db: Db;
   rules: Rule[];
+  /** Built web UI to serve (production). Omit in dev, where Vite serves it. */
+  staticDir?: string;
+  /** Origin of map tiles, allowed by the Content-Security-Policy. */
+  tileOrigin?: string;
 }
 
-export function createApp({ db, rules }: AppDeps) {
+export function createApp({ db, rules, staticDir, tileOrigin = 'https://tile.openstreetmap.org' }: AppDeps) {
   const app = express();
   const limiter = new LoginLimiter();
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', tileOrigin] } } }));
   app.use(express.json({ limit: '100kb' }));
 
   const requireAuth = (req: Request, _res: Response, next: NextFunction) => {
@@ -152,6 +156,11 @@ export function createApp({ db, rules }: AppDeps) {
   });
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'not found')));
+
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    app.get('/{*splat}', (_req, res) => res.sendFile('index.html', { root: staticDir }));
+  }
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof ZodError) {
