@@ -28,7 +28,7 @@ describe('default rules', () => {
     [10, 'Warning'],
     [9.9, 'Critical'],
     [0, 'Critical'],
-  ])('fuel %s%% is %s', (fuelPct, status) => {
+  ])('fuel at %s percent is %s', (fuelPct, status) => {
     expect(run({ fuelPct }).status).toBe(status);
   });
 
